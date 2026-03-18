@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> <title>gecmis dogum gunu kutlaması</title>
+    <style>
+        /* Ekranın geri kalanını siyah yapıp projeyi ortalıyoruz */
+        body { 
+            margin: 0; 
+            background-color: #111; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            overflow: hidden; 
+            touch-action: none; /* Mobilde kaydırma yaparken sayfanın yenilenmesini/kaymasını engeller */
+        }
+        
+        /* 9:16 formatındaki ana projemizin çerçevesi */
+        #app-container {
+            position: relative;
+            width: 100%;
+            max-width: 1500px; 
+            aspect-ratio: 16 / 9; 
+            max-height: 130vh;
+            background-image: url('artukbey.jpg'); 
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        #info {
+            position: absolute;
+            top: 30px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-family: sans-serif;
+            font-size: 16px;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px #000;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="app-container">
+        <div id="info">masayi dondurmek icin <b>surukle</b><br>mumu uflemek <b>ekrana cift tikla</b></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        const container = document.getElementById('app-container');
+        
+        // 1. Sahne, Kamera ve Motor Kurulumu
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 3, 6);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        // 2. Mouse/Dokunmatik ile Döndürme ve Yakınlaştırma Kontrolü
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.1; 
+        
+        // YENİ EKLENDİ: Yakınlaştırma (Zoom) Sınırları
+        controls.enableZoom = true; // Mobilde iki parmakla, PC'de fare tekerleği ile
+        controls.minDistance = 3;   // Pastanın içine girmeyi engeller (Çok yakına giremezsin)
+        controls.maxDistance = 10;  // Çok uzağa gitmeyi engeller
+
+        // 3. Işıklar 
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+        scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+
+        const pointLight = new THREE.PointLight(0xffa500, 1.2, 10); 
+        pointLight.position.set(0, 2, 0);
+        scene.add(pointLight);
+
+        // 4. Eşyaları Oluşturma
+        
+        const masaGeo = new THREE.CylinderGeometry(5, 5, 0.2, 35);
+        const masaMat = new THREE.MeshStandardMaterial({ color: 0x5c4033 });
+        const masa = new THREE.Mesh(masaGeo, masaMat);
+        masa.position.y = -0.1;
+        scene.add(masa);
+
+        // --- PASTA MODELİNİ YÜKLEME ---
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+            'birthday_cake.glb', 
+            function (gltf) {
+                const pastaModeli = gltf.scene;
+                pastaModeli.scale.set(150, 150, 150); 
+                pastaModeli.position.y = 0; 
+                scene.add(pastaModeli);
+            },
+            undefined,
+            function (error) {
+                console.error('Pasta modeli yüklenirken bir hata oluştu:', error);
+            }
+        );
+
+        // Mum ve Alev
+        const alevGeo = new THREE.SphereGeometry(30, 30, 30);
+        const alevMat = new THREE.MeshBasicMaterial({ color: 0xff4500 });
+        const alev = new THREE.Mesh(alevGeo, alevMat);
+        alev.position.set(0, 2.7, 0);
+        scene.add(alev);
+
+        // --- FOTOĞRAF YÜKLEYİCİ ---
+        const textureLoader = new THREE.TextureLoader();
+        const fotoGeo = new THREE.PlaneGeometry(1.2, 1.6); 
+
+        loader.load(
+            'cerceve.glb', 
+            function (gltf) {
+                const anaCerceve = gltf.scene;
+                
+                // --- 1. Çerçeve (Sol Üst) ---
+                const cerceve1 = anaCerceve.clone();
+                cerceve1.position.set(-3.6, 0.8, -2.4); 
+                cerceve1.rotation.y = -0.9; 
+                scene.add(cerceve1);
+
+                const mat1 = new THREE.MeshBasicMaterial({ map: textureLoader.load('foto1.jpg'), side: THREE.DoubleSide }); 
+                const foto1 = new THREE.Mesh(fotoGeo, mat1);
+                foto1.position.copy(cerceve1.position); 
+                foto1.position.z = -2.5;
+                foto1.position.x = -3.47;
+                foto1.position.y = 0.8;
+
+                foto1.rotation.copy(cerceve1.rotation); 
+                foto1.rotation.z = 0.45;
+                foto1.rotation.x = 0.61;
+                foto1.rotation.y = -0.8;
+                scene.add(foto1);
+
+                // --- 2. Çerçeve (Sağ Üst) ---
+                const cerceve2 = anaCerceve.clone();
+                cerceve2.position.set(3.6, 0.8, -2.4);
+                cerceve2.rotation.y = 0.9;
+                scene.add(cerceve2);
+
+                const mat2 = new THREE.MeshBasicMaterial({ map: textureLoader.load('foto2.jpg'), side: THREE.DoubleSide });
+                const foto2 = new THREE.Mesh(fotoGeo, mat2);
+                foto2.position.copy(cerceve2.position);
+                foto2.position.z = -2.5;
+                foto2.position.x = 3.47;
+                foto2.rotation.copy(cerceve2.rotation);
+                
+                foto2.rotation.z = -0.45;
+                foto2.rotation.x = 0.61;
+                foto2.rotation.y = 0.8;
+                scene.add(foto2);
+
+                // --- 3. Çerçeve (Sol Alt) ---
+                const cerceve3 = anaCerceve.clone();
+                cerceve3.position.set(-2, 0.8, -1.4);
+                cerceve3.rotation.y = -0.3;
+                scene.add(cerceve3);
+
+                const mat3 = new THREE.MeshBasicMaterial({ map: textureLoader.load('foto3.jpg'), side: THREE.DoubleSide });
+                const foto3 = new THREE.Mesh(fotoGeo, mat3);
+                foto3.position.copy(cerceve3.position);
+                foto3.position.z = -1.58;
+                
+                foto3.rotation.copy(cerceve3.rotation);
+                
+                foto3.rotation.y = -0.3;
+                foto3.rotation.x = 0.44;
+                foto3.rotation.z = 0.1;
+                scene.add(foto3);
+
+                // --- 4. Çerçeve (Sağ Alt) ---
+                const cerceve4 = anaCerceve.clone();
+                cerceve4.position.set(2, 0.8, -1.4);
+                cerceve4.rotation.y = 0.3;
+                scene.add(cerceve4);
+
+                const mat4 = new THREE.MeshBasicMaterial({ map: textureLoader.load('foto4.jpg'), side: THREE.DoubleSide });
+                const foto4 = new THREE.Mesh(fotoGeo, mat4);
+                foto4.position.copy(cerceve4.position);
+                foto4.position.z = -1.52;
+                foto4.position.y = 0.9;   
+                foto4.position.x = 1.96; 
+                
+                foto4.rotation.copy(cerceve4.rotation);
+                
+                foto4.rotation.y = 0.3;
+                foto4.rotation.x = 0.44;
+                foto4.rotation.z = -0.1;
+                scene.add(foto4);
+            },
+            undefined,
+            function (error) {
+                console.error('Çerçeve modeli yüklenirken hata:', error);
+            }
+        );
+        
+// --- ARKA PLAN MÜZİĞİ (MOBİL UYUMLU GÜNCELLEME) ---
+        const backgroundMusic = new Audio('sarki.mp3'); 
+        backgroundMusic.loop = true; 
+        backgroundMusic.volume = 0.5; 
+
+        let muzikBasladiMi = false;
+
+        // Müziği başlatan ortak fonksiyon
+        function muzigiBaslat() {
+            if (!muzikBasladiMi) {
+                backgroundMusic.play().then(() => {
+                    muzikBasladiMi = true;
+                }).catch(error => console.log("İlk dokunuş bekleniyor..."));
+            }
+        }
+
+        // Mobilde ve PC'de tarayıcı engellerini aşmak için en kesin tetikleyiciler:
+        // { once: true } kodu, müziği sadece ilk dokunuşta başlatır, sonra bu dinleyicileri kapatır ki telefonu yormasın.
+        window.addEventListener('touchstart', muzigiBaslat, { once: true });
+        window.addEventListener('click', muzigiBaslat, { once: true });
+
+        // --- MUMU SÖNDÜRME MANTIĞI (MOBİL VE PC UYUMLU) ---
+        // Söndürme işlemini yapan ortak fonksiyon
+        function mumuSondur() {
+            if(alev.visible === true) { // Sadece alev yanıyorsa çalışsın
+                alev.visible = false; 
+                pointLight.intensity = 0; 
+                document.getElementById('info').innerHTML = "<br><br><b>gecmis dogum gunun kutlu olsun, sueda. nice mutlu yillar dilerim, iyi ki varsin</b>";
+            }
+        }
+
+        // 1. Bilgisayar için: Boşluk tuşu
+        window.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                mumuSondur();
+            }
+        });
+
+        // 2. Mobil/Dokunmatik için: Ekrana Çift Tıklama (Döndürme ile karışmaması için çift tık daha güvenlidir)
+        renderer.domElement.addEventListener('dblclick', () => {
+             mumuSondur();
+        });
+
+
+        // Ekran veya kutu boyutu değiştiğinde oranları koru
+        window.addEventListener('resize', () => {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        // Animasyon Döngüsü
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
